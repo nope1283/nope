@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gelişmiş Kelime Öğrenme Uygulaması</title>
+    <style>
+        :root {
+            --primary-color: #005088;
+            --secondary-color: #11CAA0;
+            --bg-color: #F3F0DF;
+            --card-bg: #ffffff;
+            --text-color: #334155;
+            --correct-color: #22c55e;
+            --wrong-color: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            border-top: 8px solid var(--primary-color);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 26px;
+            margin-bottom: 15px;
+        }
+
+        .section-selector {
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+
+        .section-selector label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+            color: var(--primary-color);
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            font-size: 16px;
+            color: var(--text-color);
+            outline: none;
+            cursor: pointer;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #e2e8f0;
+            border-radius: 4px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background-color: var(--secondary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .word-card {
+            font-size: 34px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            padding: 25px 15px;
+            background-color: #f8fafc;
+            border-radius: 12px;
+            border: 2px dashed #cbd5e1;
+        }
+
+        .options-list {
+            list-style: none;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .option-btn {
+            width: 100%;
+            background-color: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 20px;
+            font-size: 17px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            color: var(--text-color);
+            font-weight: 500;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary-color);
+            background-color: #f0f7ff;
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-color) !important;
+            border-color: var(--correct-color) !important;
+            color: white;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-color) !important;
+            border-color: var(--wrong-color) !important;
+            color: white;
+        }
+
+        .next-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            display: none;
+            transition: background-color 0.2s;
+        }
+
+        .next-btn:hover {
+            background-color: #003d66;
+        }
+
+        .result-screen {
+            display: none;
+        }
+
+        .score {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--secondary-color);
+            margin: 20px 0;
+        }
+
+        .wrong-words-container {
+            margin-bottom: 25px;
+            text-align: left;
+            background: #fff5f5;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #fed7d7;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .wrong-words-container h3 {
+            color: var(--wrong-color);
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .wrong-words-list {
+            list-style: none;
+            font-size: 14px;
+        }
+
+        .wrong-words-list li {
+            margin-bottom: 6px;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed #fee2e2;
+        }
+
+        .restart-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div id="quiz-screen">
+            <h1>Kelime Hazinesi Masterclass</h1>
+            
+            <div class="section-selector">
+                <label for="sectionFilter">Çalışmak İstediğiniz Bölüm:</label>
+                <select id="sectionFilter" onchange="initQuiz()">
+                    <option value="all">Tüm Bölümler (54 Kelime & Bağlaç)</option>
+                    <option value="1">Bölüm 1: Hava Durumu ve Ekonomi</option>
+                    <option value="2">Bölüm 2: Çevre ve Sanayi</option>
+                    <option value="3">Bölüm 3: Doğa Olayları ve Toplumsal Terimler</option>
+                    <option value="4">Bölüm 4: İklim Değişikliği ve Çevre</option>
+                    <option value="5">Bölüm 5: Sosyal ve Bilimsel Terimler</option>
+                    <option value="6">Bölüm 6: Sağlık ve Günlük Hayat</option>
+                    <option value="9">Bölüm 9: Çevre ve Yaşam Kelimeleri</option>
+                    <option value="10">Bölüm 10: Yanardağ ve Çevre Kelimeleri</option>
+                    <option value="grammar">Bölüm 7, 8 & 11: Gramer Bağlaçları</option>
+                </select>
+            </div>
+
+            <p class="subtitle" id="question-number">Kelime 1 / 0</p>
+            
+            <div class="progress-bar">
+                <div class="progress" id="progress"></div>
+            </div>
+
+            <div class="word-card" id="target-word">-</div>
+
+            <ul class="options-list" id="options"></ul>
+
+            <button class="next-btn" id="next-button" onclick="nextQuestion()">Sonraki Kelime →</button>
+        </div>
+
+        <div id="result-screen" class="result-screen">
+            <h1>Harika! Bölüm Tamamlandı.</h1>
+            <p class="subtitle">Başarı Durumunuz</p>
+            <div class="score" id="final-score">0 / 0</div>
+            <p id="result-message" style="margin-bottom: 20px; font-size: 18px; font-weight: 500;"></p>
+            
+            <div id="wrong-words-review" class="wrong-words-container" style="display: none;">
+                <h3>Tekrar Etmeniz Önerilen Kelimeler:</h3>
+                <ul class="wrong-words-list" id="wrong-words-list"></ul>
+            </div>
+
+            <button class="restart-btn" onclick="initQuiz()">Yeniden Başla</button>
+        </div>
+    </div>
+
+    <script>
+        const allWords = [
+            // Bölüm 1
+            { word: "breeze", correct: "Hafif rüzgâr, meltem", sec: "1" },
+            { word: "heatwave", correct: "Sıcak hava dalgası", sec: "1" },
+            { word: "ban", correct: "Yasaklamak", sec: "1" },
+            { word: "unlikely", correct: "İhtimal dışı, beklenmeyen", sec: "1" },
+            { word: "cycle", correct: "Döngü", sec: "1" },
+            { word: "run out", correct: "Tükenmek, bitmek", sec: "1" },
+            { word: "invest", correct: "Yatırım yapmak", sec: "1" },
+            { word: "generate", correct: "Üretmek, oluşturmak (yazılım/enerji vb.)", sec: "1" },
+            // Bölüm 2
+            { word: "commercially", correct: "Ticari olarak, ticari açıdan", sec: "2" },
+            { word: "install", correct: "Kurmak, monte etmek", sec: "2" },
+            { word: "damp", correct: "Nem, rutubet", sec: "2" },
+            { word: "desalination", correct: "Tuzdan arındırma (deniz suyunu tatlı suya dönüştürme)", sec: "2" },
+            { word: "significant", correct: "Önemli, kayda değer", sec: "2" },
+            { word: "property", correct: "Mülk, arazi, emlak", sec: "2" },
+            { word: "blizzard", correct: "Kar fırtınası, tipi", sec: "2" },
+            // Bölüm 3
+            { word: "intermittently", correct: "Aralıklı olarak, kesintili bir şekilde", sec: "3" },
+            { word: "erosion", correct: "Erozyon, aşınma", sec: "3" },
+            { word: "fraud", correct: "Dolandırıcılık, sahtekarlık", sec: "3" },
+            { word: "unprecedented", correct: "Eşi benzeri görülmemiş, tarihte ilk kez olan", sec: "3" },
+            { word: "occurrence", correct: "Meydana gelme, olay, vaka", sec: "3" },
+            { word: "associate with", correct: "İlişkilendirmek, bir araya getirmek", sec: "3" },
+            { word: "impact", correct: "Etki, darbe", sec: "3" },
+            { word: "drizzle", correct: "Çiseleyen yağmur, çisenti", sec: "3" },
+            // Bölüm 4
+            { word: "desertification", correct: "Çölleşme", sec: "4" },
+            { word: "current", correct: "Akıntı (nehir/deniz) veya mevcut/güncel", sec: "4" },
+            { word: "scorching", correct: "Kavurucu, çok sıcak", sec: "4" },
+            { word: "decline", correct: "Düşüş, azalma", sec: "4" },
+            { word: "scary", correct: "Korkutucu", sec: "4" },
+            { word: "community", correct: "Topluluk, halk", sec: "4" },
+            { word: "accurately", correct: "Doğru bir şekilde, tam olarak", sec: "4" },
+            // Bölüm 5
+            { word: "celebrity", correct: "Ünlü, şöhret", sec: "5" },
+            { word: "glacier", correct: "Buzul", sec: "5" },
+            { word: "proportion", correct: "Oran, miktar", sec: "5" },
+            { word: "insurance", correct: "Sigorta", sec: "5" },
+            { word: "progressively", correct: "Kademeli olarak, artan bir şekilde", sec: "5" },
+            // Bölüm 6
+            { word: "poisoning", correct: "Zehirlenme", sec: "6" },
+            { word: "first aid kit", correct: "İlk yardım çantası", sec: "6" },
+            { word: "boom", correct: "Patlama, ani ekonomik büyüme", sec: "6" },
+            { word: "addictive", correct: "Bağımlılık yapıcı", sec: "6" },
+            { word: "edge", correct: "Kenar, uç (uçurum kenarı vb.)", sec: "6" },
+            { word: "emergency", correct: "Acil durum", sec: "6" },
+            { word: "release", correct: "Piyasaya sürmek, salıvermek, yayınlamak", sec: "6" },
+            { word: "attitude", correct: "Tavır, tutum", sec: "6" },
+            { word: "find out", correct: "Öğrenmek / Keşfetmek", sec: "6" }, // Düzeltildi
+            // Bölüm 9
+            { word: "treacherous", correct: "Tehlikeli, hain (yol şartları vb.)", sec: "9" },
+            { word: "elegant", correct: "Zarif, şık", sec: "9" },
+            { word: "thanks to", correct: "Sayesinde", sec: "9" },
+            { word: "drought", correct: "Kuraklık", sec: "9" },
+            { word: "rather than", correct: "-den ziyade, yerine", sec: "9" },
+            { word: "in case of", correct: "Durumunda, halinde (acil durum vb.)", sec: "9" },
+            { word: "single-use", correct: "Tek kullanımlık", sec: "9" },
+            // Bölüm 10
+            { word: "leap", correct: "Sıçrama, büyük ilerleme", sec: "10" },
+            { word: "worthwhile", correct: "Zaman ayırmaya/çaba sarf etmeye değer", sec: "10" },
+            { word: "reusable", correct: "Yeniden kullanılabilir", sec: "10" },
+            { word: "constantly", correct: "Sürekli olarak, durmaksızın", sec: "10" },
+            { word: "eruption", correct: "Volkanik patlama, püskürme", sec: "10" },
+            { word: "dramatically", correct: "Büyük oranda, çarpıcı bir şekilde", sec: "10" },
+            { word: "dormant", correct: "Uykuda, aktif olmayan (yanardağ vb.)", sec: "10" },
+            // Gramer Bağlaçları
+            { word: "if", correct: "Eğer", sec: "grammar" },
+            { word: "unless", correct: "-medikçe, -madıkça", sec: "grammar" }, // Düzeltildi
+            { word: "even though", correct: "Olsa bile / -e rağmen", sec: "grammar" },
+            { word: "in case", correct: "Durumunda / diye", sec: "grammar" },
+            { word: "as soon as", correct: "-er -mez", sec: "grammar" },
+            { word: "by the time", correct: "-e kadar / -dığı zamana kadar", sec: "grammar" }
+        ];
+
+        let currentQuizList = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+        let wrongWordsTrack = []; // Yanlış yapılan kelimeleri tutan yeni dizi
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function getRandomWrongAnswers(correctAnswer) {
+            const allMeanings = allWords.map(w => w.correct).filter(m => m !== correctAnswer);
+            const uniqueMeanings = [...new Set(allMeanings)];
+            shuffle(uniqueMeanings);
+            return uniqueMeanings.slice(0, 3);
+        }
+
+        function initQuiz() {
+            const filterValue = document.getElementById("sectionFilter").value;
+            
+            if (filterValue === "all") {
+                currentQuizList = [...allWords];
+            } else {
+                currentQuizList = allWords.filter(w => w.sec === filterValue);
+            }
+
+            shuffle(currentQuizList);
+            currentQuestionIndex = 0;
+            score = 0;
+            wrongWordsTrack = []; // Sıfırla
+
+            document.getElementById("quiz-screen").style.display = "block";
+            document.getElementById("result-screen").style.display = "none";
+            document.getElementById("wrong-words-review").style.display = "none";
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            document.getElementById("next-button").style.display = "none";
+
+            if (currentQuizList.length === 0) {
+                document.getElementById("target-word").innerText = "Kelime Bulunamadı";
+                return;
+            }
+
+            const currentItem = currentQuizList[currentQuestionIndex];
+            
+            document.getElementById("question-number").innerText = `Kelime: ${currentQuestionIndex + 1} / ${currentQuizList.length}`;
+            
+            // İlerleme çubuğu mantığı düzeltildi (+1 eklendi)
+            const progressPercent = ((currentQuestionIndex + 1) / currentQuizList.length) * 100;
+            document.getElementById("progress").style.width = `${progressPercent}%`;
+            
+            document.getElementById("target-word").innerText = currentItem.word;
+
+            const wrongs = getRandomWrongAnswers(currentItem.correct);
+            let options = [currentItem.correct, ...wrongs];
+            shuffle(options);
+
+            const optionsContainer = document.getElementById("options");
+            optionsContainer.innerHTML = "";
+
+            options.forEach(option => {
+                const li = document.createElement("li");
+                const button = document.createElement("button");
+                button.classList.add("option-btn");
+                button.innerText = option;
+                button.onclick = () => checkAnswer(button, option, currentItem.correct, currentItem.word);
+                li.appendChild(button);
+                optionsContainer.appendChild(li);
+            });
+        }
+
+        function checkAnswer(selectedButton, selectedOption, correctOption, targetWord) {
+            if (answered) return;
+            answered = true;
+
+            const buttons = document.querySelectorAll(".option-btn");
+
+            if (selectedOption === correctOption) {
+                selectedButton.classList.add("correct");
+                score++;
+            } else {
+                selectedButton.classList.add("wrong");
+                // Yanlış listesine ekle
+                wrongWordsTrack.push({ word: targetWord, meaning: correctOption });
+                
+                buttons.forEach(btn => {
+                    if (btn.innerText === correctOption) {
+                        btn.classList.add("correct");
+                    }
+                });
+            }
+
+            buttons.forEach(btn => btn.disabled = true);
+            document.getElementById("next-button").style.display = "block";
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentQuizList.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById("quiz-screen").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            
+            document.getElementById("final-score").innerText = `${score} / ${currentQuizList.length}`;
+            
+            const messageElement = document.getElementById("result-message");
+            const rate = score / currentQuizList.length;
+
+            if (rate === 1) {
+                messageElement.innerText = "İnanılmaz! Kusursuz bir başarı, tüm kelimeleri ezberlemişsiniz! 🌟👑";
+                messageElement.style.color = "var(--correct-color)";
+            } else if (rate >= 0.75) {
+                messageElement.innerText = "Harika iş! Kelimelerin büyük çoğunluğuna tamamen hakimsiniz. 🔥";
+                messageElement.style.color = "var(--primary-color)";
+            } else if (rate >= 0.5) {
+                messageElement.innerText = "Fena değil! Yanlış yaptığınız kelimeleri tekrar gözden geçirerek tam puan alabilirsiniz. 👍";
+                messageElement.style.color = "var(--text-color)";
+            } else {
+                messageElement.innerText = "Biraz daha pratik yapmalısınız. Bölüm bölüm çalışarak kendinizi geliştirebilirsiniz! 💪";
+                messageElement.style.color = "var(--wrong-color)";
+            }
+
+            // Yanlış kelimeleri listeleme mantığı
+            const wrongWordsDiv = document.getElementById("wrong-words-review");
+            const wrongWordsList = document.getElementById("wrong-words-list");
+            wrongWordsList.innerHTML = "";
+
+            if (wrongWordsTrack.length > 0) {
+                wrongWordsDiv.style.display = "block";
+                wrongWordsTrack.forEach(item => {
+                    const li = document.createElement("li");
+                    li.innerHTML = `<strong>${item.word}</strong>: ${item.meaning}`;
+                    wrongWordsList.appendChild(li);
+                });
+            }
+        }
+
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
